@@ -19,7 +19,7 @@
         <sonar.projectKey>navikt_fp-grunndata</sonar.projectKey>
 
         <stonadskonto-regler.version>2.1.2</stonadskonto-regler.version>
-        <felles.version>7.10.1</felles.version>
+        <felles.version>7.10.2</felles.version>
     </properties>
 
     <dependencyManagement>
