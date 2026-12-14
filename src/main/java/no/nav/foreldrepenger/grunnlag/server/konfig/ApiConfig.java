@@ -1,14 +1,11 @@
 package no.nav.foreldrepenger.grunnlag.server.konfig;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
 import java.util.Set;
-
-import org.glassfish.jersey.server.ResourceConfig;
-import org.glassfish.jersey.server.ServerProperties;
 
 import io.swagger.v3.rest.integration.resources.OpenApiResource;
 import jakarta.ws.rs.ApplicationPath;
+import jakarta.ws.rs.core.Application;
 import no.nav.foreldrepenger.grunnlag.server.CorsResponseFilter;
 import no.nav.foreldrepenger.grunnlag.uttak.UttakRest;
 import no.nav.foreldrepenger.konfig.Environment;
@@ -17,43 +14,33 @@ import no.nav.vedtak.openapi.TypegenereringOpenApiReader;
 import no.nav.vedtak.server.rest.FpRestJacksonFeature;
 
 @ApplicationPath(ApiConfig.API_URI)
-public class ApiConfig extends ResourceConfig {
+public class ApiConfig extends Application {
     private static final Environment ENV = Environment.current();
-    public static final String API_URI ="/api";
+    public static final String API_URI = "/api";
 
     public ApiConfig() {
-        setApplicationName(ApiConfig.class.getSimpleName());
-        // Standard rest-oppsett, men pga uinnloggete requests så er FpRestJackson2Feature utelukket
-        register(FpRestJacksonFeature.class);
-        // Openapi i non-prod
         if (!ENV.isProd()) {
-            registerClasses(CorsResponseFilter.class); // CORS - allow all origins
-            registerOpenApi();
+            var contextPath = ENV.getProperty("context.path", "/fpgrunndata");
+            OpenApiUtils.openApiConfigFor("Fp-grunndata - specifikasjon for typegenerering frontend", contextPath, this)
+                .readerClass(TypegenereringOpenApiReader.class)
+                .registerClasses(getApplicationClasses())
+                .buildOpenApiContext();
         }
-        // Businessklasser
-        registerClasses(getApplicationClasses());
-        setProperties(getApplicationProperties());
+    }
+
+    @Override
+    public Set<Class<?>> getClasses() {
+        var classes = new HashSet<>(getApplicationClasses());
+        classes.add(FpRestJacksonFeature.class);
+        if (!ENV.isProd()) {
+            classes.add(CorsResponseFilter.class); // CORS - allow all origins
+            classes.add(OpenApiResource.class);
+        }
+        return Set.copyOf(classes);
     }
 
     private static Set<Class<?>> getApplicationClasses() {
         return Set.of(UttakRest.class);
-    }
-
-    private void registerOpenApi() {
-        var contextPath = ENV.getProperty("context.path", "/fpgrunndata");
-        OpenApiUtils.openApiConfigFor("Fp-grunndata - specifikasjon for typegenerering frontend", contextPath, this)
-            .readerClass(TypegenereringOpenApiReader.class)
-            .registerClasses(getApplicationClasses())
-            .buildOpenApiContext();
-        register(OpenApiResource.class);
-    }
-
-    static Map<String, Object> getApplicationProperties() {
-        Map<String, Object> properties = new HashMap<>();
-        // Ref Jersey doc
-        properties.put(ServerProperties.BV_SEND_ERROR_IN_RESPONSE, true);
-        properties.put(ServerProperties.PROCESSING_RESPONSE_ERRORS_ENABLED, true);
-        return properties;
     }
 
 }
