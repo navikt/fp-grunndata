@@ -1,11 +1,13 @@
 package no.nav.foreldrepenger.grunnlag.server;
 
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
 import jakarta.ws.rs.ext.Provider;
 
 @Provider
+@ApplicationScoped
 public class CorsResponseFilter implements ContainerResponseFilter {
 
     @Override
